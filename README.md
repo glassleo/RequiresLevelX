@@ -2,11 +2,13 @@
 
 ![In-Game Tooltip](https://i.imgur.com/X4jJ2V3.png)
 
-In Patch 9.1, Blizzard removed the ability to see what level is required to equip or use an item in tooltips, if your character meets the requirement.
+In Patch 9.1, Blizzard removed the ability to see what level is required to equip or use an item in tooltips if your character meets the requirement.
 
 This is problematic in many situations, for example if you're trying to figure out if your alt could use a BoE that you found, or when you want to craft some gear for someone who is not max level.
 
 This addon simply adds that functionality back.
+
+**Compatible with Retail 12.1.7.**
 
 Releases can be downloaded from:
 
@@ -17,8 +19,37 @@ Releases can be downloaded from:
 
 ## Options
 
-You can easily Enable/Disable the addon via the in-game AddOns options panel.
+Open the in-game Settings > AddOns > Requires Level X to configure the addon:
 
-By defualt the addon will only add "Requies Level..." to equippable items. There is an option to enable it for all items (such as consumables) if you want.
+- **Enable Requires Level X** — toggle the addon.
+- **Equippable Items Only** — enabled by default; turn this off to include consumables and other usable items.
+- **Equipment Comparison** — include equipment comparison tooltips (enabled by default).
+- **Required Level Color** — white (default), gold, green, or blue.
+- **Tooltip Placement** — bottom (default) or near existing item details and requirements, with a bottom fallback.
 
-![Interface Options](https://i.imgur.com/3jGfGbb.png)
+Use the native Settings Defaults button to restore the original settings. Existing configuration is preserved on upgrade.
+
+The addon does not replace level requirements already shown by the game. It uses full item hyperlinks when available, falling back to item GUIDs or IDs. If only a base item ID is available, a scaled variant's requirement may differ; uncached items are left untouched until data is available. Hidden scanning tooltips are filtered on a best-effort basis.
+
+## Development
+
+Run the mocked WoW API tests from the repository root:
+
+```sh
+lua5.1 tests/test.lua
+```
+
+Build an installable ZIP (Python 3):
+
+```sh
+python3 scripts/package.py
+```
+
+GitHub Actions runs syntax checks and tests on pushes and pull requests, uploads an installable ZIP artifact, and publishes the ZIP to a GitHub Release when a matching version tag (e.g. `12.1.7`) is pushed.
+
+### In-game verification
+
+- Inspect equipped and bag items, chat links, merchant and Auction House items, crafting outputs, and equipment comparisons.
+- Check low-level and max-level characters, level-one items, consumables, and item variants.
+- Verify both placements, each color, disabled settings, defaults, and persistence after reload.
+- With other addons such as HealBot enabled, check that scanners no longer produce Lua errors.

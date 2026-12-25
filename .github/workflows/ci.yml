@@ -1,0 +1,57 @@
+name: Test and package
+
+on:
+  push:
+    branches: ['**']
+    tags: ['[0-9]*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Lua 5.1
+        run: sudo apt-get update && sudo apt-get install -y lua5.1
+      - name: Check Lua syntax
+        run: |
+          for file in '!RequiresLevelX'/*.lua tests/*.lua; do
+            luac5.1 -p "$file"
+          done
+      - name: Run unit tests
+        run: lua5.1 tests/test.lua
+      - name: Package addon
+        run: python3 scripts/package.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RequiresLevelX
+          path: dist/*.zip
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: RequiresLevelX
+          path: dist
+      - name: Verify tag matches package version and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ github.ref_name }}
+        run: |
+          archive="dist/RequiresLevelX-${VERSION}.zip"
+          test -f "$archive"
+          if gh release view "$VERSION" >/dev/null 2>&1; then
+            gh release upload "$VERSION" "$archive"
+          else
+            gh release create "$VERSION" "$archive" --verify-tag --title "$VERSION" --generate-notes
+          fi
