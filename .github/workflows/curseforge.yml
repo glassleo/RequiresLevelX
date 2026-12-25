@@ -1,0 +1,58 @@
+name: Publish to CurseForge
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
+      dry_run:
+        type: boolean
+        default: false
+    secrets:
+      CURSEFORGE_API_TOKEN:
+        required: false
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Existing stable GitHub release tag (e.g. 12.1.7)
+        required: true
+        type: string
+      dry_run:
+        description: Verify credentials and metadata without uploading
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: curseforge-${{ inputs.version }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' || github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Download exact GitHub release asset and notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          gh release view "$VERSION" --json tagName,isDraft,isPrerelease,body > release.json
+          python3 -c 'import json,sys; j=json.load(open("release.json")); sys.exit(not (j["tagName"] == sys.argv[1] and not j["isDraft"] and not j["isPrerelease"]))' "$VERSION"
+          gh release download "$VERSION" --pattern "RequiresLevelX-$VERSION.zip" --dir dist
+      - name: Submit stable release to CurseForge
+        env:
+          CURSEFORGE_API_TOKEN: ${{ secrets.CURSEFORGE_API_TOKEN }}
+          VERSION: ${{ inputs.version }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          args=()
+          if [[ "$DRY_RUN" == "true" ]]; then args+=(--dry-run); fi
+          python3 scripts/curseforge.py --version "$VERSION" --archive "dist/RequiresLevelX-$VERSION.zip" --release-json release.json "${args[@]}"
