@@ -1,58 +1,46 @@
 local _, T = ...
 local L = T.L
 
-local cfgFrame = CreateFrame("Frame", nil, UIParent)
+function T.RegisterSettings()
+    local category = Settings.RegisterVerticalLayoutCategory("Requires Level X")
 
+    local function Register(key, label)
+        local default = T.defaults[key]
+        return Settings.RegisterAddOnSetting(category, "RequiresLevelX_" .. key,
+            key, RequiresLevelXConfig, type(default), L[label], default)
+    end
 
--- Header
-local cfgFrameHeader = cfgFrame:CreateFontString("OVERLAY", nil, "GameFontNormalLarge")
-cfgFrameHeader:SetPoint("TOPLEFT", 15, -15)
-cfgFrameHeader:SetText("Requires Level X")
+    local enabled = Register("AddonEnabled", "Enable Addon")
+    local parent = Settings.CreateCheckbox(category, enabled, L["Description"])
 
--- Info text
-local cfgDescription = cfgFrame:CreateFontString("OVERLAY", nil, "GameFontHighlightSmall")
-cfgDescription:SetPoint("TOPLEFT", 15, -40)
-cfgDescription:SetJustifyH("LEFT")
-cfgDescription:SetJustifyV("TOP")
-cfgDescription:SetWidth("600")
-cfgDescription:SetText(L["Description"])
+    local function EnableWithAddon(initializer)
+        initializer:SetParentInitializer(parent, function() return enabled:GetValue() end)
+    end
 
--- Checkbox: Enable Addon
-local cfgAddonEnabled = CreateFrame("CheckButton", nil, cfgFrame, "InterfaceOptionsCheckButtonTemplate")
-cfgAddonEnabled:SetPoint("TOPLEFT", 20, -140)
-cfgAddonEnabled.Text:SetText(L["Enable Addon"])
-cfgAddonEnabled:SetScript("OnClick", function(self)
-	RequiresLevelXConfig["AddonEnabled"] = self:GetChecked()
-end)
+    local function Checkbox(key, label, description)
+        EnableWithAddon(Settings.CreateCheckbox(category, Register(key, label), L[description]))
+    end
 
+    local function Dropdown(key, label, description, choices)
+        local function GetOptions()
+            local container = Settings.CreateControlTextContainer()
+            for _, choice in ipairs(choices) do
+                container:Add(choice[1], L[choice[2]])
+            end
+            return container:GetData()
+        end
+        EnableWithAddon(Settings.CreateDropdown(category, Register(key, label), GetOptions, L[description]))
+    end
 
--- Checkbox: Equippable Items Only
-local cfgEquippableOnly = CreateFrame("CheckButton", nil, cfgFrame, "InterfaceOptionsCheckButtonTemplate")
-cfgEquippableOnly:SetPoint("TOPLEFT", 20, -170)
-cfgEquippableOnly.Text:SetText(L["Equippable Items Only"])
-cfgEquippableOnly:SetScript("OnClick", function(self)
-	RequiresLevelXConfig["EquippableOnly"] = self:GetChecked()
-end)
+    Checkbox("EquippableOnly", "Equippable Items Only", "Equippable Description")
+    Checkbox("ComparisonTooltips", "Equipment Comparison", "Comparison Description")
+    Dropdown("LevelColor", "Required Level Color", "Color Description", {
+        { "white", "White" }, { "gold", "Gold" }, { "green", "Green" }, { "blue", "Blue" },
+    })
+    Dropdown("Placement", "Tooltip Placement", "Placement Description", {
+        { "bottom", "Bottom" }, { "details", "Near Item Details" },
+    })
 
-
-
-
-local function RequiresLevelX_cfgInitView()
-	cfgAddonEnabled:SetChecked(RequiresLevelXConfig["AddonEnabled"] ~= false)
-	cfgEquippableOnly:SetChecked(RequiresLevelXConfig["EquippableOnly"] ~= false)
+    -- The native Settings panel handles resetting every registered setting to its default.
+    Settings.RegisterAddOnCategory(category)
 end
-
-local function RequiresLevelX_cfgSaveView()
-	-- Settings are already saved dynamically
-end
-
-local function RequiresLevelX_cfgSetDefaults()
-	ParagonDB["config"] = T.defaults
-	Paragon_cfgInitView()
-end
-
-cfgFrame:Hide()
-cfgFrame:SetScript("OnShow", RequiresLevelX_cfgInitView)
-cfgFrame.name, cfgFrame.okay, cfgFrame.default = "Requires Level X", RequiresLevelX_cfgSaveView, RequiresLevelX_cfgSetDefaults
-local category, layout = Settings.RegisterCanvasLayoutCategory(cfgFrame, cfgFrame.name)
-Settings.RegisterAddOnCategory(category)
