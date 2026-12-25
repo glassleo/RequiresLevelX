@@ -23,6 +23,8 @@ jobs:
           done
       - name: Run unit tests
         run: lua5.1 tests/test.lua
+      - name: Run CurseForge metadata tests
+        run: python3 -m unittest discover -s tests -p "test_*.py"
       - name: Package addon
         run: python3 scripts/package.py
       - uses: actions/upload-artifact@v4
@@ -55,3 +57,12 @@ jobs:
           else
             gh release create "$VERSION" "$archive" --verify-tag --title "$VERSION" --generate-notes
           fi
+
+  curseforge:
+    if: github.ref_type == 'tag'
+    needs: release
+    uses: ./.github/workflows/curseforge.yml
+    with:
+      version: ${{ github.ref_name }}
+    secrets:
+      CURSEFORGE_API_TOKEN: ${{ secrets.CURSEFORGE_API_TOKEN }}

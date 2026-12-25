@@ -53,3 +53,27 @@ GitHub Actions runs syntax checks and tests on pushes and pull requests, uploads
 - Check low-level and max-level characters, level-one items, consumables, and item variants.
 - Verify both placements, each color, disabled settings, defaults, and persistence after reload.
 - With other addons such as HealBot enabled, check that scanners no longer produce Lua errors.
+
+### CurseForge publishing
+
+The release pipeline automatically submits stable tagged GitHub releases to
+[Requires Level X on CurseForge](https://www.curseforge.com/wow/addons/requires-level-x)
+(project ID 503615), after the installable ZIP has been published on GitHub.
+
+One-time setup: create an upload API token in the
+[CurseForge author portal](https://authors.curseforge.com/#/api-tokens) and add it
+as a repository Actions secret named `CURSEFORGE_API_TOKEN` under Settings >
+Secrets and variables > Actions. Never commit or share the token.
+
+For a release that already exists on GitHub, open Actions > Publish to
+CurseForge > Run workflow, choose main, and enter its version (e.g. `12.1.7`).
+Select **dry run** to check credentials and compatibility without submitting a
+file. For the actual upload, leave dry run unchecked.
+
+The workflow uses the release's exact ZIP and Markdown changelog, resolves game
+version IDs using the embedded TOC, and submits as a stable release for
+publication after CurseForge approval. It fails if the ZIP, stable release, or
+compatibility metadata cannot be verified. No upload is attempted without a
+token. Check the workflow's result and CurseForge's file list before retrying:
+the upload API does not guarantee idempotency, and an ambiguous response may
+have already created a file.
